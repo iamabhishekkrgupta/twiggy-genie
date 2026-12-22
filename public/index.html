@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Twiggy Genie — Order food from any AI assistant over MCP</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#top" class="brand-link">
+        <div class="brand-logo">✦</div>
+        <span class="brand-title">Twiggy <span class="brand-accent">Genie</span></span>
+      </a>
+      <nav class="topnav">
+        <a href="#demo" class="nav-link">Demo</a>
+        <a href="#mcp" class="nav-link">MCP</a>
+        <a href="#status" class="nav-link">Status</a>
+        <button id="openGenieNavBtn" class="btn-gradient">Open Genie →</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Landing View -->
+  <div id="landingView">
+    <section id="top" class="hero-section">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <div class="pill-badge">✨ Food ordering over MCP · Voice &amp; Hinglish</div>
+          <h1 class="hero-title">
+            Order food from <span class="gradient-text">any AI assistant.</span>
+          </h1>
+          <p class="hero-sub">
+            Genie understands English &amp; Hinglish, supports hands-free voice ordering, enforces your diet and allergies in code,
+            and never places an order without a verified confirmation ID.
+          </p>
+          <div class="hero-actions">
+            <button id="openGenieHeroBtn" class="btn-gradient btn-lg">Open Genie →</button>
+            <a href="#mcp" class="btn-outline btn-lg">Connect via MCP</a>
+          </div>
+          <div class="hero-stats">
+            <div><strong>120</strong><span>Restaurants</span></div>
+            <div><strong>3,000</strong><span>Dishes</span></div>
+            <div><strong>6</strong><span>Cities</span></div>
+            <div><strong>15</strong><span>MCP Tools</span></div>
+          </div>
+        </div>
+
+        <!-- Interactive Preview Card -->
+        <div class="preview-card">
+          <div class="preview-head">
+            <div class="preview-bot">
+              <span class="bot-icon">🤖</span>
+              <strong>Genie</strong>
+            </div>
+            <span class="over-mcp">over MCP</span>
+          </div>
+
+          <div class="preview-user-bubble">
+            Something spicy under ₹300 in 30 minutes. No peanuts, I'm vegetarian.
+          </div>
+
+          <div class="preview-tools">
+            <span class="tool-pill">✓ search_dishes</span>
+            <span class="tool-pill">✓ add_to_cart</span>
+            <span class="tool-pill">✓ preview_order</span>
+          </div>
+
+          <div class="preview-results">
+            <div class="preview-results-title">Safe options matching your diet &amp; allergens:</div>
+            <div class="dish-mini-card">
+              <div class="dish-emoji">🥞</div>
+              <div class="dish-mini-info">
+                <strong>Mysore Masala Dosa</strong>
+                <span>₹185 · spicy · 24 min · peanut-free</span>
+              </div>
+            </div>
+            <div class="dish-mini-card">
+              <div class="dish-emoji">🍲</div>
+              <div class="dish-mini-info">
+                <strong>Chilli Paneer</strong>
+                <span>₹245 · hot · 27 min · peanut-free</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Demo Highlights -->
+    <section id="demo" class="info-section">
+      <h2 class="section-title">Built for safe, real-world AI ordering</h2>
+      <div class="features-grid">
+        <div class="feature-card">
+          <h3>🛡️ Code-Level Guardrails</h3>
+          <p>Enforces veg, Jain, eggetarian, and non-veg rules, allergen blocks, closed-restaurant checks, and server-side <code>confirmation_id</code>.</p>
+        </div>
+        <div class="feature-card">
+          <h3>🎙️ Voice + Hinglish Support</h3>
+          <p>Speak directly using your mic and hear Genie reply aloud, or type naturally in English or Hinglish.</p>
+        </div>
+        <div class="feature-card">
+          <h3>⚡ Streamable HTTP MCP</h3>
+          <p>Remote <code>/mcp</code> endpoint with per-user Bearer token auth, <code>/api/eval/token</code> provisioning, and real-time SSE order tracking.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- MCP Connect Section -->
+    <section id="mcp" class="info-section">
+      <div class="mcp-panel">
+        <div>
+          <h2 class="section-title" style="text-align:left;">Connect Claude, ChatGPT, or Cursor</h2>
+          <p class="muted" style="margin-bottom:14px;">
+            Point any MCP-compatible assistant to Twiggy's authenticated Streamable HTTP endpoint using your Bearer token.
+          </p>
+          <div class="code-box" id="landingMcpUrl"></div>
+          <div class="code-box" id="landingMcpToken" style="margin-top:8px;"></div>
+        </div>
+        <pre class="code-block" id="landingMcpJson"></pre>
+      </div>
+    </section>
+
+    <!-- Live Status Section -->
+    <section id="status" class="info-section">
+      <div class="status-bar-card">
+        <div>
+          <span class="live-dot">LIVE</span>
+          <strong style="margin-left:8px;">Twiggy Commerce &amp; MCP Server</strong>
+        </div>
+        <div id="liveStatusText" class="muted">Checking health...</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Full Genie Workspace View -->
+  <div id="genieWorkspace" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <button id="backToLandingBtn" class="btn-outline full-width">← Back to Overview</button>
+      </div>
+
+      <section class="card">
+        <div class="panel-header">
+          <h2>Account &amp; Profile</h2>
+          <button id="toggleAuthBtn" class="btn-text">Sign Up / Login</button>
+        </div>
+        <div id="authBox" class="hidden" style="display:flex;flex-direction:column;gap:8px;padding-bottom:8px;border-bottom:1px solid var(--border);">
+          <input id="authEmail" type="email" placeholder="Email" class="auth-input" />
+          <input id="authPassword" type="password" placeholder="Password" class="auth-input" />
+          <div class="grid-2">
+            <button id="loginBtn" class="btn-secondary">Log In</button>
+            <button id="signupBtn" class="btn-gradient" style="padding:7px 10px;font-size:12px;">Sign Up</button>
+          </div>
+          <div id="authMsg" class="muted"></div>
+        </div>
+
+        <label class="field">
+          <span>Active Account</span>
+          <select id="userSelect"></select>
+        </label>
+        <div class="grid-2">
+          <label class="field">
+            <span>City</span>
+            <select id="citySelect">
+              <option value="Bengaluru">Bengaluru</option>
+              <option value="Mumbai">Mumbai</option>
+              <option value="Delhi">Delhi</option>
+              <option value="Hyderabad">Hyderabad</option>
+              <option value="Chennai">Chennai</option>
+              <option value="Pune">Pune</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Diet</span>
+            <select id="dietSelect">
+              <option value="veg">Veg</option>
+              <option value="jain">Jain</option>
+              <option value="eggetarian">Eggetarian</option>
+              <option value="nonveg">Non-Veg</option>
+            </select>
+          </label>
+        </div>
+        <label class="field">
+          <span>Allergens (comma-separated)</span>
+          <input id="allergensInput" type="text" placeholder="peanut, shellfish, dairy..." />
+        </label>
+        <label class="field">
+          <span>Delivery Address</span>
+          <input id="addressInput" type="text" />
+        </label>
+        <button id="saveProfileBtn" class="btn-secondary full-width">Save Profile</button>
+      </section>
+
+      <section class="card">
+        <h2>Connect External AI</h2>
+        <div class="code-box" id="mcpUrlBox"></div>
+        <div class="code-box" id="mcpTokenBox"></div>
+        <button id="copyMcpConfigBtn" class="btn-outline full-width">Copy MCP Client JSON</button>
+      </section>
+
+      <section class="card">
+        <details>
+          <summary class="details-summary">LLM Settings (Optional)</summary>
+          <div class="details-body">
+            <p class="muted">Leave blank to use Genie's built-in safe MCP agent.</p>
+            <label class="field">
+              <span>OpenAI-Compatible API Key</span>
+              <input id="llmKeyInput" type="password" placeholder="sk-..." />
+            </label>
+            <label class="field">
+              <span>Model</span>
+              <input id="llmModelInput" type="text" value="gpt-4o-mini" />
+            </label>
+            <label class="field">
+              <span>Base URL</span>
+              <input id="llmBaseUrlInput" type="text" value="https://api.openai.com/v1" />
+            </label>
+          </div>
+        </details>
+      </section>
+    </aside>
+
+    <main class="chat-pane">
+      <header class="chat-header">
+        <div>
+          <h2>Genie Assistant <span class="badge-mcp">MCP Streamable HTTP</span></h2>
+          <p class="muted">Voice, Hinglish &amp; English · Verified confirmation IDs</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button id="voiceOutToggle" class="btn-outline" title="Speak replies aloud">🔊 Voice Out: OFF</button>
+          <button id="newChatBtn" class="btn-outline">New Chat</button>
+        </div>
+      </header>
+
+      <div id="quickPrompts" class="quick-prompts">
+        <button class="chip" data-prompt="order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian">Spicy veg &lt; ₹300, &lt; 30m</button>
+        <button class="chip" data-prompt="kuch spicy veg dikhao 300 ke andar, peanut mat dalna">Hinglish: spicy veg &lt; ₹300</button>
+        <button class="chip" data-prompt="suggest food for rainy weather">🌧️ Rainy weather picks</button>
+        <button class="chip" data-prompt="start a group order">👥 Group order link</button>
+        <button class="chip" data-prompt="I want prawn curry">Prawn curry (allergen test)</button>
+        <button class="chip" data-prompt="get me a light jain lunch">Light Jain lunch</button>
+      </div>
+
+      <div id="chatMessages" class="chat-messages">
+        <div class="msg assistant">
+          <div class="msg-bubble">
+            Hi! I'm <strong>Twiggy Genie</strong>. Type or tap the 🎙️ mic to order in English or Hinglish — I'll check menus over MCP, guard your allergies, and preview your cart before placing any order.
+          </div>
+        </div>
+      </div>
+
+      <form id="chatForm" class="chat-input-bar">
+        <button type="button" id="micBtn" class="btn-mic" title="Voice input">🎙️</button>
+        <input id="chatInput" type="text" placeholder="Ask Genie in English or Hinglish, or tap 🎙️ to speak..." autocomplete="off" />
+        <button type="submit" id="sendBtn" class="btn-gradient">Send</button>
+      </form>
+    </main>
+
+    <aside class="right-panel">
+      <section class="card cart-card">
+        <div class="panel-header">
+          <h2>Live Cart</h2>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button id="groupOrderBtn" class="btn-text" title="Create shareable group order link">👥 Group</button>
+            <button id="clearCartBtn" class="btn-text">Clear</button>
+          </div>
+        </div>
+        <div id="groupLinkBanner" class="hidden" style="background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);border-radius:8px;padding:8px;font-size:12px;"></div>
+        <div id="cartContainer">
+          <p class="muted">Your cart is empty.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="panel-header">
+          <h2>Smart Picks</h2>
+          <select id="weatherSelect" style="background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:2px 6px;font-size:11px;">
+            <option value="pleasant">☀️ Pleasant</option>
+            <option value="rainy">🌧️ Rainy</option>
+            <option value="hot">🔥 Hot</option>
+            <option value="cold">❄️ Cold</option>
+          </select>
+        </div>
+        <div id="recsContainer" class="muted">Loading picks...</div>
+      </section>
+
+      <section class="card orders-card">
+        <div class="panel-header">
+          <h2>Live Order Tracker</h2>
+          <span class="live-dot" title="Live SSE updates">LIVE</span>
+        </div>
+        <div id="ordersContainer">
+          <p class="muted">No orders placed yet.</p>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

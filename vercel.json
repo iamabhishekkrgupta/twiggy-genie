@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index.js" },
+    { "source": "/mcp", "destination": "/api/index.js" },
+    { "source": "/mcp/(.*)", "destination": "/api/index.js" },
+    { "source": "/group/(.*)", "destination": "/api/index.js" }
+  ]
+}

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Group Order — Twiggy Genie</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body style="overflow:auto;">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="/" class="brand-link">
+        <div class="brand-logo">✦</div>
+        <span class="brand-title">Twiggy <span class="brand-accent">Group Order</span></span>
+      </a>
+      <a href="/" class="btn-outline">← Back to Genie</a>
+    </div>
+  </header>
+
+  <main class="info-section" style="max-width:960px;">
+    <div id="groupHeader" class="card" style="margin-bottom:18px;">
+      <h2>Loading group order...</h2>
+    </div>
+
+    <div class="grid-2" style="grid-template-columns:1.1fr 0.9fr;gap:18px;align-items:start;">
+      <section class="card">
+        <h2>Add Your Dish</h2>
+        <label class="field">
+          <span>Your Name</span>
+          <input id="friendName" type="text" placeholder="e.g. Priya" value="Friend" />
+        </label>
+        <div id="groupMenu" style="display:flex;flex-direction:column;gap:8px;margin-top:6px;"></div>
+      </section>
+
+      <section class="card">
+        <h2>Shared Group Cart</h2>
+        <div id="groupItems" class="muted">No items added yet.</div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const code = window.location.pathname.split('/').pop();
+    const els = {
+      header: document.getElementById('groupHeader'),
+      menu: document.getElementById('groupMenu'),
+      items: document.getElementById('groupItems'),
+      name: document.getElementById('friendName')
+    };
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    async function loadGroup() {
+      const res = await fetch('/api/groups/' + encodeURIComponent(code));
+      const data = await res.json();
+      if (!data.ok) {
+        els.header.innerHTML = '<h2>Group order not found</h2><p class="muted">' + escapeHtml(data.error) + '</p>';
+        return;
+      }
+      const g = data.group;
+      els.header.innerHTML =
+        '<div class="panel-header"><div><h2>' + escapeHtml(g.restaurant_name) + ' · ' + escapeHtml(g.city) + '</h2>' +
+        '<p class="muted">Hosted by ' + escapeHtml(g.host_name) + ' · Code: <code>' + escapeHtml(g.code) + '</code></p></div>' +
+        '<span class="live-dot">' + escapeHtml(g.status) + '</span></div>';
+
+      els.menu.innerHTML = g.menu.map(d =>
+        '<div class="cart-item">' +
+          '<div class="cart-item-info"><strong>' + escapeHtml(d.name) + '</strong>' +
+          '<div class="cart-item-sub">₹' + d.price + ' · ' + escapeHtml(d.veg_type) + ' · Spice ' + d.spice_level + '/5</div></div>' +
+          '<button class="btn-gradient" style="padding:6px 12px;font-size:12px;" onclick="addDish(\'' + d.id + '\')">+ Add</button>' +
+        '</div>'
+      ).join('');
+
+      if (!g.items.length) {
+        els.items.innerHTML = '<p class="muted">No items yet — add yours from the menu!</p>';
+      } else {
+        els.items.innerHTML = g.items.map(i =>
+          '<div class="cart-item">' +
+            '<div class="cart-item-info"><strong>' + escapeHtml(i.name) + '</strong>' +
+            '<div class="cart-item-sub">Added by ' + escapeHtml(i.added_by) + ' · Qty ' + i.quantity + '</div></div>' +
+            '<strong>₹' + i.line_total + '</strong>' +
+          '</div>'
+        ).join('') +
+        '<div class="cart-summary">' +
+          '<div class="cart-row"><span>Subtotal</span><span>₹' + g.subtotal + '</span></div>' +
+          '<div class="cart-row"><span>Delivery</span><span>₹' + g.delivery_fee + '</span></div>' +
+          '<div class="cart-row cart-total"><span>Total</span><span>₹' + g.total + '</span></div>' +
+        '</div>';
+      }
+    }
+
+    window.addDish = async (dishId) => {
+      await fetch('/api/groups/' + encodeURIComponent(code) + '/items', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dish_id: dishId, quantity: 1, added_by: els.name.value || 'Friend' })
+      });
+      loadGroup();
+    };
+
+    loadGroup();
+  </script>
+</body>
+</html>
