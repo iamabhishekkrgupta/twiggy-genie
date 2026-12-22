@@ -1,8 +1,8 @@
 # Twiggy Genie
 
 Order food from any AI assistant (Claude, ChatGPT, Cursor) or Twiggy's own web agent over an authenticated **Streamable HTTP MCP** server.
-
-## Features (Mandatory + Good-to-Have + Bonus)
+BY- Abhishek Kumar Gupta
+## Features 
 
 - **M1 Auth & Profiles**: Sign up & log in (`POST /api/auth/signup`, `POST /api/auth/login`) with `scrypt` password hashing, stateless HMAC-signed tokens (serverless-safe), and per-user isolated profiles (`veg`, `jain`, `eggetarian`, `nonveg`, allergens, budget, address).
 - **M2 Commerce API**: Seeded from `twiggy_genie_v1/restaurants.json` (120 restaurants, 6 cities) and `twiggy_genie_v1/dishes.json` (3,000 dishes) preserving exact IDs (`R001`–`R120`, `D0001`–`D3000`). Filters by cuisine, diet, allergens, price, spice, rating, and live ETA (`prep_minutes` + Haversine travel time). Order lifecycle: `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED` (+ `CANCELLED`). Closed restaurants cannot take orders.
@@ -40,11 +40,6 @@ npm test         # unit & integration tests
 npm run eval     # all 40 sample intents end-to-end
 ```
 
-## Deploy to Vercel
-
-1. Push this folder to a **new public GitHub repository** (created after 21 Dec, 12 AM).
-2. Import the repo on [vercel.com](https://vercel.com) — `vercel.json` and `api/index.js` are already configured.
-3. Click **Deploy**. Your app, `/api/*`, `/mcp`, and `/group/:code` will stay live 24/7 with zero extra config. (Optional: set `OPENAI_API_KEY` and `TWIGGY_TOKEN_SECRET` in Vercel Environment Variables.)
 
 ## M6 Eval Results (`npm run eval`)
 
