@@ -71,12 +71,15 @@ export function createApp(storeOptions = {}) {
   return { app, store };
 }
 
+const { app } = createApp();
+
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === __filename;
 if (isMain) {
   const port = Number(process.env.PORT || 3000);
-  const { app } = createApp();
   app.listen(port, () => {
     console.log(`Twiggy Genie running at http://localhost:${port}`);
     console.log(`Streamable HTTP MCP endpoint: http://localhost:${port}/mcp`);
   });
 }
+
+export default app;
