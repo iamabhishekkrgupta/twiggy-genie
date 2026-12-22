@@ -6,7 +6,9 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '../..');
-const DATASET_DIR = path.join(ROOT_DIR, 'twiggy_genie_v1');
+const DATASET_DIR = fs.existsSync(path.join(ROOT_DIR, 'twiggy_genie_v1'))
+  ? path.join(ROOT_DIR, 'twiggy_genie_v1')
+  : path.join(process.cwd(), 'twiggy_genie_v1');
 const TOKEN_SECRET = process.env.TWIGGY_TOKEN_SECRET || 'twiggy-genie-hmac-secret-2026';
 
 export const CITY_CENTERS = {

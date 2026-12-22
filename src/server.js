@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
@@ -10,7 +11,9 @@ import { runGenieTurn } from './agent/genie.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const PUBLIC_DIR = path.resolve(__dirname, '../public');
+const PUBLIC_DIR = fs.existsSync(path.resolve(__dirname, '../public'))
+  ? path.resolve(__dirname, '../public')
+  : path.join(process.cwd(), 'public');
 
 export function createApp(storeOptions = {}) {
   const store = new CommerceStore(storeOptions);
