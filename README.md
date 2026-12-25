@@ -1,6 +1,7 @@
 # Twiggy Genie
 
 Order food from any AI assistant (Claude, ChatGPT, Cursor) or Twiggy's own web agent over an authenticated **Streamable HTTP MCP** server.
+
 BY- Abhishek Kumar Gupta
 ## Features 
 
@@ -11,7 +12,7 @@ BY- Abhishek Kumar Gupta
 - **M5 Code-Level Guardrails**: Allergen & diet enforcement inside `CommerceStore`, closed-restaurant rejection, `confirmation_id` cart-hash verification, `>₹2,000` double confirmation, and `sanitizeCatalogText()` against prompt injections in restaurant descriptions.
 - **M6 Evals**: Reproducible `npm run eval` running all 40 intents end-to-end via `POST /api/eval/token` + `/mcp`.
 - **G1–G3**: Streaming SSE chat with inspectable tool-call traces, preference memory (`"Your usual"`), and live order status pushed via SSE (`/api/orders/stream`).
-- **Bonus (+30)**:
+- ** for Bonus (+30)**:
   - **Voice Ordering** (Web Speech API speech-in + speech-out)
   - **Hinglish** understanding (`"kuch spicy veg dikhao 300 ke andar, peanut mat dalna"`, `"do kar do"`, `"haan"`)
   - **Group Orders** with shareable collaborative links (`/group/GRP-XXXXXX`)
