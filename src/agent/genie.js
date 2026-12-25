@@ -179,11 +179,15 @@ function parseIntent(text, profile) {
 
   // Quantity (never confuse "30 minutes" or "under 300" with quantity)
   let quantity = 1;
+  const wordNumMap = { one: 1, ek: 1, two: 2, do: 2, three: 3, teen: 3, four: 4, char: 4, five: 5, paanch: 5 };
   const qtyMatch = lower.match(
     /\b(\d+)\s+(?:plates?|bowls?|orders?|biryanis?|paneer\s+biryanis?|chicken\s+biryanis?|dosas?|idlis?|items?|pcs?|pieces?|servings?)\b/
   );
+  const wordQtyMatch = lower.match(/\b(one|ek|two|do|three|teen|four|char|five|paanch)\s+(?:plates?|bowls?|orders?|servings?)\b/);
   if (qtyMatch) {
     quantity = Math.min(50, Math.max(1, parseInt(qtyMatch[1], 10)));
+  } else if (wordQtyMatch) {
+    quantity = wordNumMap[wordQtyMatch[1]] || 1;
   } else if (/\bfor two\b|\b2\s+plates?\b|\b2\s+orders?\b/.test(lower)) {
     quantity = 2;
   }
@@ -213,10 +217,27 @@ function parseIntent(text, profile) {
   else if (/\b(spicy|teekha|tikha)\b/i.test(lower)) minSpice = 3;
   else if (/\b(light|mild|not spicy|less spicy|kam teekha|halka)\b/i.test(lower)) maxSpice = 2;
 
-  // Diet
+  // Diet detection (check non-veg BEFORE veg so "non veg" never matches "veg"!)
+  const explicitlyNonVeg = /\b(non[\s-]?veg|non[\s-]?vegetarian|chicken|mutton|fish|prawn|crab|meat)\b/i.test(lower);
+  const explicitlyJain = /\bjain\b/i.test(lower);
+  const explicitlyVeg = !explicitlyNonVeg && /\b(vegetarian|veg)\b/i.test(lower);
+
   let diet = profile.diet || 'veg';
-  if (/\bjain\b/i.test(lower)) diet = 'jain';
-  else if (/\bvegetarian\b|\bveg\b/i.test(lower)) diet = 'veg';
+  let dietConflict = false;
+  if (explicitlyJain) {
+    diet = 'jain';
+  } else if (explicitlyNonVeg) {
+    if (profile.diet === 'veg' || profile.diet === 'jain') {
+      dietConflict = true;
+    } else {
+      diet = 'nonveg';
+    }
+  } else if (explicitlyVeg) {
+    diet = 'veg';
+  }
+
+  // Exact dish-only filter flag when user specifically asks for non-veg items
+  const onlyNonVegDishes = explicitlyNonVeg && !dietConflict;
 
   // Allergens (English + Hinglish)
   const allergens = new Set((profile.allergens || []).map((a) => a.toLowerCase()));
@@ -263,7 +284,8 @@ function parseIntent(text, profile) {
     .replace(/\b\d+\b/g, ' ')
     .replace(/\b(no|without|allergic to)\s+(peanuts?|dairy|gluten|soy|egg|shellfish|tree[_\s]?nuts?)\b/gi, ' ')
     .replace(/\b(peanuts?|dairy|gluten|soy|egg|shellfish)\s+mat(\s+dalna)?\b/gi, ' ')
-    .replace(/\b(order|get me|i want|please|give me|find|search|show|recommend|suggest|something|anything|else|another|other|option|next|different|food|dinner|lunch|breakfast|meal|dessert|sweet|meetha|chinese|south indian|north indian|street food|healthy|seafood|for two|for the office|office|vegetarian|veg|nonveg|non-veg|jain|eggetarian|spicy|very spicy|extra spicy|light|mild|hot|teekha|tikha|halka|kam teekha|kuch|dikhao|chahiye|mangwa do|kar do|banao|de do|aur|bhi|that arrives|arrives|i am|i'm|am|me|a|an|the|in|to|for|with|and|or|from)\b/gi, ' ')
+    .replace(/\bnon[\s-]?veg(etarian)?\b/gi, ' ')
+    .replace(/\b(one|two|three|four|five|ek|do|teen|char|paanch|plate|plates|bowl|bowls|half|full|serving|servings|pcs|piece|pieces|order|orders|get me|i want|want|please|give me|find|search|show|recommend|suggest|something|anything|else|another|other|option|options|next|different|food|dinner|lunch|breakfast|meal|item|items|dish|dishes|menu|dessert|sweet|meetha|chinese|south indian|north indian|street food|healthy|seafood|for two|for the office|office|vegetarian|veg|jain|eggetarian|spicy|very spicy|extra spicy|light|mild|hot|teekha|tikha|halka|kam teekha|kuch|dikhao|chahiye|mangwa do|kar do|banao|de do|aur|bhi|that arrives|arrives|i am|i'm|am|me|a|an|the|in|to|for|with|and|or|from|women|men|bro|bhai)\b/gi, ' ')
     .replace(/\b(biryanis|dosas|idlis|vadas|samosas|parathas|rotis|bowls|salads|brownies)\b/gi, (m) => m.slice(0, -1))
     .replace(/[^\w\s]/g, ' ')
     .replace(/\s+/g, ' ')
@@ -291,6 +313,8 @@ function parseIntent(text, profile) {
     minSpice,
     maxSpice,
     diet,
+    dietConflict,
+    onlyNonVegDishes,
     allergens: Array.from(allergens),
     requestedAllergenConflict,
     restaurantQuery,
@@ -537,6 +561,32 @@ async function runBuiltInMcpAgent({ client, messages, emit }) {
     return { reply, toolCalls: toolCallsLog };
   }
 
+  // Diet conflict guard (e.g. veg/jain user asking for non-veg items)
+  if (intent.dietConflict) {
+    const altRes = await callMcpTool(
+      client,
+      'search_dishes',
+      {
+        city: profile.city,
+        diet: profile.diet,
+        jain_friendly: profile.diet === 'jain' ? true : undefined,
+        exclude_allergens: intent.allergens,
+        limit: 3
+      },
+      emit,
+      toolCallsLog
+    );
+    const alts = (altRes.dishes || [])
+      .map((d) => `- **${d.name}** from ${d.restaurant_name} (₹${d.price}, ~${d.eta_minutes} mins)`)
+      .join('\n');
+    const reply =
+      `I cannot add non-veg items because your profile diet is set to **${profile.diet}**.\n` +
+      `Switch your Diet to **Non-Veg** in Account & Profile if you'd like to order non-veg dishes.\n\n` +
+      (alts ? `Here are top **${profile.diet}** alternatives in **${profile.city}** instead:\n${alts}` : '');
+    streamTextTokens(reply, emit);
+    return { reply, toolCalls: toolCallsLog };
+  }
+
   // Allergen conflict refusal + safe alternatives
   if (intent.requestedAllergenConflict.length > 0) {
     const conflict = intent.requestedAllergenConflict[0];
@@ -622,6 +672,7 @@ async function runBuiltInMcpAgent({ client, messages, emit }) {
       query: intent.dishQuery || undefined,
       cuisine: intent.cuisine || undefined,
       diet: intent.diet,
+      veg_type_exact: intent.onlyNonVegDishes ? 'nonveg' : undefined,
       jain_friendly: intent.diet === 'jain' ? true : undefined,
       min_spice: intent.minSpice || undefined,
       max_spice: intent.maxSpice || undefined,
