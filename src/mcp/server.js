@@ -94,6 +94,7 @@ export function createUserMcpServer(store, userId) {
       query: z.string().optional(),
       cuisine: z.string().optional(),
       diet: z.enum(['veg', 'jain', 'egg', 'eggetarian', 'nonveg']).optional(),
+      veg_type_exact: z.enum(['veg', 'egg', 'nonveg']).optional(),
       jain_friendly: z.boolean().optional(),
       min_spice: z.number().int().min(1).max(5).optional(),
       max_spice: z.number().int().min(1).max(5).optional(),
@@ -226,10 +227,11 @@ export function createUserMcpServer(store, userId) {
 
 /**
  * Mounts the authenticated Streamable HTTP MCP endpoint on /mcp.
+ * Uses stateless mode (sessionIdGenerator: undefined) so requests work reliably
+ * across Vercel serverless cold starts and multi-instance scaling with zero
+ * "No valid mcp-session-id" errors.
  */
 export function mountMcpRoutes(app, store) {
-  const sessions = new Map();
-
   function authenticateMcp(req, res) {
     const authHeader = req.headers.authorization || '';
     const queryToken = req.query.token ? String(req.query.token) : '';
@@ -253,63 +255,39 @@ export function mountMcpRoutes(app, store) {
     const user = authenticateMcp(req, res);
     if (!user) return;
 
-    const sessionId = req.headers['mcp-session-id'];
-    if (sessionId && sessions.has(sessionId)) {
-      const session = sessions.get(sessionId);
-      if (session.userId !== user.id) {
-        return res.status(403).json({
+    const server = createUserMcpServer(store, user.id);
+    const transport = new StreamableHTTPServerTransport({
+      sessionIdGenerator: undefined
+    });
+
+    res.on('close', () => {
+      transport.close().catch(() => {});
+      server.close().catch(() => {});
+    });
+
+    try {
+      await server.connect(transport);
+      await transport.handleRequest(req, res, req.body);
+    } catch (err) {
+      if (!res.headersSent) {
+        res.status(500).json({
           jsonrpc: '2.0',
-          error: { code: -32003, message: 'Forbidden: session belongs to a different user.' },
+          error: { code: -32603, message: `MCP internal error: ${err.message}` },
           id: null
         });
       }
-      await session.transport.handleRequest(req, res, req.body);
-      return;
     }
+  });
 
-    if (!sessionId && isInitializeRequest(req.body)) {
-      const server = createUserMcpServer(store, user.id);
-      const transport = new StreamableHTTPServerTransport({
-        sessionIdGenerator: () => randomUUID(),
-        onsessioninitialized: (newSessionId) => {
-          sessions.set(newSessionId, { transport, server, userId: user.id });
-        }
-      });
-      transport.onclose = () => {
-        if (transport.sessionId) sessions.delete(transport.sessionId);
-      };
-      await server.connect(transport);
-      await transport.handleRequest(req, res, req.body);
-      return;
-    }
-
-    res.status(400).json({
+  app.get('/mcp', (_req, res) => {
+    res.status(405).json({
       jsonrpc: '2.0',
-      error: {
-        code: -32000,
-        message: 'Bad Request: No valid mcp-session-id provided for non-initialize request.'
-      },
+      error: { code: -32000, message: 'Method not allowed. Use POST /mcp (stateless Streamable HTTP).' },
       id: null
     });
   });
 
-  app.get('/mcp', async (req, res) => {
-    const user = authenticateMcp(req, res);
-    if (!user) return;
-    const sessionId = req.headers['mcp-session-id'];
-    const session = sessionId ? sessions.get(sessionId) : null;
-    if (!session) return res.status(400).send('Invalid or missing mcp-session-id');
-    if (session.userId !== user.id) return res.status(403).send('Forbidden: session belongs to a different user');
-    await session.transport.handleRequest(req, res);
-  });
-
-  app.delete('/mcp', async (req, res) => {
-    const user = authenticateMcp(req, res);
-    if (!user) return;
-    const sessionId = req.headers['mcp-session-id'];
-    const session = sessionId ? sessions.get(sessionId) : null;
-    if (!session) return res.status(400).send('Invalid or missing mcp-session-id');
-    if (session.userId !== user.id) return res.status(403).send('Forbidden: session belongs to a different user');
-    await session.transport.handleRequest(req, res);
+  app.delete('/mcp', (_req, res) => {
+    res.status(200).json({ ok: true });
   });
 }
